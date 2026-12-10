@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOJU 佳句 Cloze Maker</title>
+<meta name="claude:search" content="A worksheet builder for junior high English teachers. Tick units from the 康軒 or 翰林 junior high textbooks (7上 to 9下), and it auto-blanks key sentence patterns, shuffles them, and lays out a printable A4 cloze sheet with an answer key. It looks like an exercise book, with the setup on the left and a live page preview on the right. Also called a 佳句填空 or key-sentence cloze generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a teacher's workbench — calm, exact, quick to use mid-lesson-prep.
+   IDEA: an exercise-book page being assembled: unit tabs on the left, the printed sheet on the right.
+   PICTURE: the live A4 worksheet itself, with blanks, header and answer key.
+   COLOUR and TYPE: ink-blue #2347C5 accent, highlighter yellow for selection, white paper on cool grey; Lexend + Noto Sans TC.
+   LAYOUT: two columns above 980px (controls 380px | paper), stacked below. */
+:root{color-scheme:light dark;--bg:light-dark(#EEF1F7,#11151F);--card:light-dark(#fff,#1A2030);--ink:light-dark(#16203A,#E8ECF5);--muted:light-dark(#5A6580,#98A2BA);--line:light-dark(#DAE0EA,#2C3448);--acc:#2347C5;--acc2:light-dark(#E6ECFD,#22305E);--mark:#FFE45A;--bad:#CF3A2C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Lexend","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px max(3vw,14px);background:var(--acc);color:#fff}
+.top h1{margin:0;font-size:22px;line-height:1.1;font-weight:700}
+.top p{margin:0;font-size:13px;opacity:.85}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:500}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,label.u:focus-within{outline:3px solid var(--mark);outline-offset:1px}
+.btn.pri{background:var(--mark);color:#16203A;border-color:#E0C400;font-weight:600}
+.top .btn{border-color:rgba(255,255,255,.4);color:#16203A}
+.wrap{display:grid;grid-template-columns:390px minmax(0,1fr);gap:20px;padding:20px max(3vw,14px);align-items:start}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+.panel h2{margin:0;font-size:15px;font-weight:600}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;min-height:44px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:38px;cursor:pointer;position:relative}
+.tabs button[aria-pressed=true]{background:var(--acc2);border-color:var(--acc);font-weight:600}
+.tabs .n{font-size:11px;background:var(--mark);color:#16203A;border-radius:99px;padding:0 6px;margin-left:4px}
+.units{display:grid;gap:6px;max-height:440px;overflow:auto;padding-right:2px}
+label.u{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+label.u.on{background:linear-gradient(transparent 0 0),var(--acc2);border-color:var(--acc)}
+label.u input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}
+.u b{font-weight:600;font-size:14px;display:block}
+.u small{color:var(--muted);font-size:12.5px;display:block}
+.u .ed{border:0;background:none;color:var(--acc);cursor:pointer;font-size:13px;padding:4px;min-height:32px}
+label.u.off{background:transparent;border-style:dashed;cursor:not-allowed}
+label.u.off b,label.u.off small{color:light-dark(#A3ABBC,#5C6478)}
+label.u.off input{opacity:.35}
+.tabs button.gr,.seg button.gr{color:light-dark(#A3ABBC,#5C6478);border-style:dashed}
+.seg button.gr[aria-pressed=true]{background:light-dark(#C9CFDC,#3A4256);color:#fff;border-color:transparent}
+.u .cus{font-size:11px;color:#16203A;background:var(--mark);border-radius:4px;padding:0 4px;margin-left:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.f select,.f input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:44px;font-size:16px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.status{font-size:13px;min-height:1.2em}
+</style>
+<header class="top">
+ <div><h1>佳句 Cloze Maker</h1><p>GOJU Academy · junior high key-sentence worksheets</p></div>
+ <span class="sp"></span>
+ <button class="btn" id="shuf" type="button">↻ Reshuffle</button>
+ <button class="btn pri" id="pdf" type="button">Download PDF</button>
+</header>
+<main class="wrap">
+<aside class="panel" aria-label="Worksheet setup">
+ <div class="seg" role="group" aria-label="Edition">
+  <button type="button" data-ed="kh" aria-pressed="true">康軒</button>
+  <button type="button" data-ed="hl" aria-pressed="false">翰林</button>
+ </div>
+ <div class="tabs" id="books" role="group" aria-label="Book"></div>
+ <div class="row"><button class="btn" id="all" type="button">Select all in this book</button><button class="btn" id="none" type="button">Clear all</button></div>
+ <div class="units" id="units"></div>
+ <h2>Worksheet</h2>
+ <label class="f">Title<input id="title" value="佳句填空 Key Sentence Cloze"></label>
+ <div class="grid2">
+  <label class="f">Blanks<select id="lvl"><option value="1">Easy · first-letter hints</option><option value="2" selected>Standard · key words</option><option value="3">Challenge · key + 1 extra</option></select></label>
+  <label class="f">Sentences per unit<select id="per"><option value="0">All</option><option value="3">3</option><option value="4">4</option></select></label>
+  <label class="f">Order<select id="ord"><option value="unit">Shuffle within units</option><option value="mix">Mix all units</option><option value="keep">Keep order</option></select></label>
+  <label class="f">Class name<input id="cls" placeholder="e.g. Kitten"></label>
+  <label class="f" style="grid-column:1/-1">Sentences to use<select id="src"><option value="s">課本佳句 (textbook, where added)</option><option value="p">仿句 · same patterns, new content</option><option value="both">Both · 佳句 then 仿句</option></select></label>
+ </div>
+ <label class="chk"><input type="checkbox" id="zh" checked> Show Chinese hint under each sentence</label>
+ <label class="chk"><input type="checkbox" id="key" checked> Add answer key page</label>
+ <label class="chk"><input type="checkbox" id="gram" checked> Show grammar point in unit headings</label>
+ <div class="status" id="st" role="status"></div>
+ <p class="note">Unit titles and grammar points come from the 115學年度 school course plans. Units with a green 課本佳句 tag hold your textbook 佳句 plus GOJU 仿句. Grey units aren't available yet. Use ✎ Edit to paste in your own 佳句, one per line as <b>English with [key] words | 中文</b>.</p>
+ <div class="row"><button class="btn" id="exp" type="button">Back up my sentences</button><label class="btn" for="impIn">Restore backup</label><input type="file" id="impIn" accept=".json,application/json" hidden></div>
+</aside>
+<style>
+.paperbox{overflow-x:auto;padding-bottom:10px}
+.paper{width:794px;margin:0 auto;background:#fff;color:#16203A;padding:44px 48px 40px;box-shadow:0 10px 30px rgba(22,32,58,.16);border-radius:4px;font-family:"Lexend","Noto Sans TC",sans-serif}
+.ph{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;border-bottom:2.5px solid #2347C5;padding-bottom:12px}
+.ph img{height:64px;width:auto;max-width:160px;object-fit:contain}
+.ph h3{margin:0;font-size:22px;line-height:1.15}
+.ph .sub{font-size:12.5px;color:#5A6580;margin-top:2px}
+.lines{display:grid;grid-template-columns:1.6fr 1fr .7fr 1fr;gap:14px;margin:12px 0 6px;font-size:13px}
+.lines span{border-bottom:1px solid #16203A;padding-bottom:3px;white-space:nowrap}
+.uh{margin:18px 0 4px;font-size:13.5px;font-weight:600;color:#2347C5;border-left:4px solid #FFE45A;padding-left:8px}
+.uh small{font-weight:400;color:#5A6580}
+.q{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px;padding:7px 0;break-inside:avoid}
+.q .no{font-weight:600}
+.q .en{font-size:15.5px;line-height:2.1}
+.q .zh{font-size:12.5px;color:#5A6580;line-height:1.4}
+.bl{display:inline-block;border-bottom:1.5px solid #16203A;height:1.3em;vertical-align:-2px;margin:0 2px;color:#2347C5;font-weight:600;padding-left:2px}
+.key{margin-top:26px;padding-top:6px}
+.key h4{margin:0 0 8px;font-size:16px}
+.ka{columns:2;column-gap:28px;font-size:13px}
+.ka div{break-inside:avoid;padding:2px 0}
+.ka b{color:#2347C5;margin-right:4px}
+.empty{color:#5A6580;text-align:center;padding:80px 20px;font-size:15px}
+.foot{margin-top:22px;font-size:11px;color:#98A2BA;text-align:right}
+</style>
+<section class="paperbox" aria-label="Worksheet preview"><div class="paper" id="paper"></div></section>
+</main>
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,16,32,.45)}
+.dl{padding:18px;display:grid;gap:10px}
+.dl h3{margin:0;font-size:17px}
+.dl textarea{width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;line-height:1.6;background:var(--bg)}
+</style>
+<dialog id="dlg"><form class="dl" method="dialog" id="dform">
+ <h3 id="dt">Edit sentences</h3>
+ <p class="note">One sentence per line: <b>English with [key] words | 中文</b>. Put the words to blank in [square brackets]. Without brackets, the tool picks the blanks for you.</p>
+ <textarea id="dta" spellcheck="false"></textarea>
+ <div class="row"><button class="btn pri" value="save">Save</button><button class="btn" value="reset" type="submit">Reset to GOJU sentences</button><span class="sp" style="flex:1"></span><button class="btn" value="cancel">Cancel</button></div>
+</form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+window.startApp=function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const KEY="goju-cloze-v1";
+let S={ed:"kh",book:{kh:"B5",hl:"B1"},sel:[],custom:{},logo:"",seed:1,opts:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o)S=Object.assign(S,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const optIds=["title","lvl","per","ord","cls","zh","key","gram","src"];
+for(const id of optIds){const el=$("#"+id);if(S.opts[id]!==undefined){el.type==="checkbox"?el.checked=S.opts[id]:el.value=S.opts[id]}
+ el.addEventListener("input",()=>{S.opts[id]=el.type==="checkbox"?el.checked:el.value;save();render()})}
+
+const uid=(ed,b,u)=>ed+"-"+b+"-"+u;
+const findUnit=id=>{const[ed,b,u]=id.split("-");const bk=BANK[ed].books.find(x=>x.id===b);return{ed,bk,u:bk.units.find(x=>x.id===u)}};
+const lines=id=>S.custom[id]||findUnit(id).u.s;
+const avail=id=>findUnit(id).u.src==="book"||!!S.custom[id];
+const bookAvail=(ed,b)=>b.units.some(u=>avail(uid(ed,b.id,u.id)));
+
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const GW=new Set("is are am was were be been have has had will would can could should must do does did to than who which that whom whose if because so when while before after the most more as not never ever already yet since for".split(" "));
+const STOP=new Set("this that with have from they their there your about what when were been very".split(" "));
+
+function blank(word,lvl){const w=word.replace(/[^A-Za-z'’-]/g,"");const em=Math.max(2.6,w.length*.62+.9);
+ return `<span class="bl" style="width:${em.toFixed(1)}em">${lvl==1?esc(w.charAt(0)):""}</span>`}
+
+function build(raw,lvl,r){
+ const [en0,zh=""]=raw.split("|");let en=en0.trim();
+ if(!/\[[^\]]+\]/.test(en)){ // auto-pick blanks
+  const ws=en.match(/[A-Za-z']+/g)||[];let pick=ws.filter(w=>GW.has(w.toLowerCase()));
+  if(!pick.length)pick=ws.slice().sort((a,b)=>b.length-a.length);
+  pick=pick.slice(0,2);for(const p of pick)en=en.replace(new RegExp("\\b"+p.replace(/'/g,"'")+"\\b"),"["+p+"]");
+ }
+ const segs=[];let last=0;const re=/\[([^\]]+)\]/g;let m;
+ while((m=re.exec(en))){segs.push({p:en.slice(last,m.index)});segs.push({k:m[1]});last=re.lastIndex}
+ segs.push({p:en.slice(last)});
+ let extra=null;
+ if(lvl==3){const c=[];segs.forEach((s,i)=>{if(s.p)for(const w of s.p.match(/[A-Za-z]{4,}/g)||[])if(!STOP.has(w.toLowerCase()))c.push([i,w])});if(c.length)extra=c[Math.floor(r()*c.length)]}
+ const ans=[];let html="";
+ segs.forEach((s,i)=>{
+  if(s.k!==undefined){for(const w of s.k.split(/\s+/)){html+=blank(w,lvl)+" ";ans.push(w)}html=html.replace(/ $/,"")}
+  else if(extra&&extra[0]===i){const idx=s.p.search(new RegExp("\\b"+extra[1]+"\\b"));html+=esc(s.p.slice(0,idx))+blank(extra[1],lvl)+esc(s.p.slice(idx+extra[1].length));ans.push(extra[1])}
+  else html+=esc(s.p)});
+ return{html,zh:zh.trim(),ans}}
+
+const logoSVG="logo.png";
+
+function selected(){ // keep a stable textbook order
+ const out=[];for(const ed of["kh","hl"])for(const b of BANK[ed].books)for(const u of b.units){const id=uid(ed,b.id,u.id);if(S.sel.includes(id)&&avail(id))out.push(id)}return out}
+
+function render(){
+ // edition + book tabs
+ document.querySelectorAll("[data-ed]").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.ed===S.ed);b.classList.toggle("gr",!BANK[b.dataset.ed].books.some(k=>bookAvail(b.dataset.ed,k)))});
+ const ed=BANK[S.ed];
+ $("#books").innerHTML=ed.books.map(b=>{const n=b.units.filter(u=>{const i=uid(S.ed,b.id,u.id);return S.sel.includes(i)&&avail(i)}).length;
+  return `<button type="button" data-bk="${b.id}" class="${bookAvail(S.ed,b)?"":"gr"}" aria-pressed="${S.book[S.ed]===b.id}">${b.label}${n?`<span class="n">${n}</span>`:""}</button>`}).join("");
+ const bk=ed.books.find(b=>b.id===S.book[S.ed]);
+ $("#units").innerHTML=bk.units.map(u=>{const id=uid(S.ed,bk.id,u.id),ok=avail(id),on=ok&&S.sel.includes(id);
+  return `<label class="u${on?" on":""}${ok?"":" off"}"><input type="checkbox" data-u="${id}"${on?" checked":""}${ok?"":" disabled"}><span><b>${/^(GR|ST)$/.test(u.id)?"":esc(u.id.replace(/^L/,"Lesson ").replace(/^U/,"Unit "))+" · "}${esc(u.t)}${S.custom[id]?'<span class="cus">edited</span>':u.src==="book"?'<span class="cus" style="background:#CDEFD9">課本佳句'+(u.p?' + 仿句':'')+'</span>':""}</b><small>${ok?esc(u.g):"Not available yet · send the 佳句 page, or ✎ Add your own"}</small></span><button type="button" class="ed" data-edit="${id}" aria-label="${ok?"Edit":"Add"} sentences">${ok?"✎ Edit":"✎ Add"}</button></label>`}).join("");
+ // worksheet
+ const o=k=>{const el=$("#"+k);return el.type==="checkbox"?el.checked:el.value};
+ const lvl=+o("lvl"),per=+o("per"),ord=o("ord"),r=rng(S.seed);
+ const ids=selected();
+ const logo=logoSVG;
+ const books=[...new Set(ids.map(id=>{const f=findUnit(id);return BANK[f.ed].name+" "+f.bk.label}))].join("、");
+ let h=`<div class="ph"><img src="${logo}" alt="GOJU Academy"><div><h3>${esc(o("title"))}</h3><div class="sub">${esc(books||"Choose units on the left")} · GOJU Academy</div></div></div>
+ <div class="lines"><span>Name：</span><span>Class：${esc(o("cls"))}</span><span>No.：</span><span>Date：</span></div>`;
+ if(!ids.length){$("#paper").innerHTML=h+`<div class="empty">Tick one or more units to build the worksheet.</div>`;return}
+ let groups=ids.map(id=>{const f=findUnit(id);const pp=f.u.p||[],sm=o("src");const prep=a=>{a=a.filter(l=>l.trim());if(ord!=="keep")a=shuffle(a,r);return per?a.slice(0,per):a};
+  let ls=sm==="both"?prep(lines(id)).concat(prep(pp)):prep(sm==="p"&&pp.length?pp:lines(id));
+  return{id,head:`${BANK[f.ed].name} ${f.bk.label} · ${f.u.id.replace(/^L/,"L").replace(/^U/,"U")} ${f.u.t}`,g:f.u.g,items:ls}});
+ if(ord==="mix")groups=[{head:null,items:shuffle(groups.flatMap(g=>g.items),r)}];
+ let n=0;const key=[];
+ for(const g of groups){
+  if(g.head)h+=`<div class="uh">${esc(g.head)}${o("gram")?` <small>｜${esc(g.g)}</small>`:""}</div>`;
+  for(const l of g.items){const q=build(l,lvl,r);n++;key.push([n,q.ans]);
+   h+=`<div class="q"><span class="no">${n}.</span><div><div class="en">${q.html}</div>${o("zh")&&q.zh?`<div class="zh">${esc(q.zh)}</div>`:""}</div></div>`}}
+ if(o("key"))h+=`<div class="key"><h4>Answer Key · ${esc(o("title"))}</h4><div class="ka">${key.map(([i,a])=>`<div><b>${i}.</b>${esc(a.join(" / "))}</div>`).join("")}</div></div>`;
+ h+=`<div class="foot">GOJU Academy · ${n} sentences</div>`;
+ $("#paper").innerHTML=h;
+}
+
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,input");if(!t)return;
+ if(t.dataset.ed){S.ed=t.dataset.ed;save();render()}
+ else if(t.dataset.bk){S.book[S.ed]=t.dataset.bk;save();render()}
+ else if(t.dataset.u){const id=t.dataset.u;S.sel=t.checked?[...S.sel,id]:S.sel.filter(x=>x!==id);save();render()}
+ else if(t.dataset.edit){e.preventDefault();openEd(t.dataset.edit)}
+});
+$("#all").onclick=()=>{const b=BANK[S.ed].books.find(b=>b.id===S.book[S.ed]);for(const u of b.units){const id=uid(S.ed,b.id,u.id);if(avail(id)&&!S.sel.includes(id))S.sel.push(id)}save();render()};
+$("#none").onclick=()=>{S.sel=[];save();render()};
+$("#shuf").onclick=()=>{S.seed=(S.seed*7+13)%100000+1;save();render()};
+
+let edId=null;
+function openEd(id){edId=id;const f=findUnit(id);$("#dt").textContent=`${BANK[f.ed].name} ${f.bk.label} · ${f.u.t}`;$("#dta").value=avail(id)?lines(id).join("\n"):"";$("#dlg").showModal()}
+$("#dlg").addEventListener("close",()=>{const v=$("#dlg").returnValue;
+ if(v==="save"){const ls=$("#dta").value.split("\n").map(s=>s.trim()).filter(Boolean);if(ls.length)S.custom[edId]=ls;else delete S.custom[edId]}
+ if(v==="reset")delete S.custom[edId];
+ if(v==="save"||v==="reset"){if(!S.sel.includes(edId))S.sel.push(edId);save();render()}});
+
+
+const st=m=>$("#st").textContent=m;
+let dl=null;
+(async()=>{try{dl=await window.claude?.use?.("downloads")}catch(e){}})();
+async function saveFile(name,data){
+ if(!dl){try{dl=await window.claude?.use?.("downloads")}catch(e){}}
+ if(!dl)throw{code:"unavailable"};
+ return dl.save({filename:name,data})}
+
+$("#pdf").onclick=async()=>{
+ if(!selected().length){st("Tick at least one unit first.");return}
+ if(!window.html2pdf){st("The PDF tool is still loading. Try again in a moment.");return}
+ st("Building PDF…");
+ try{
+  const src=$("#paper");
+  const w=html2pdf().set({margin:[10,8,12,8],filename:"goju-cloze.pdf",image:{type:"jpeg",quality:.95},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+   pagebreak:{mode:["css","legacy"],avoid:[".q",".uh",".ph",".lines"],before:".key"}}).from(src).toPdf();
+  const pdf=await w.get("pdf");const N=pdf.internal.getNumberOfPages();
+  for(let i=1;i<=N;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(150);pdf.text(`GOJU Academy  ·  ${i}/${N}`,200,290,{align:"right"})}
+  const blob=pdf.output("blob");
+  const d=new Date(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  if(!dl){try{dl=await window.claude?.use?.("downloads")}catch(e){}}
+  if(dl)await saveFile(`GOJU cloze ${ds}.pdf`,blob);else pdf.save(`GOJU cloze ${ds}.pdf`); // outside Claude (e.g. GitHub Pages): normal browser download
+  st("PDF saved.");
+ }catch(err){st(err&&err.code==="declined"?"Download cancelled.":err&&err.code==="host_unavailable"?"This app can't save files. Open the page in a browser or on a computer.":"Couldn't save the PDF here. Open this page in claude.ai in a browser and try again.")}
+};
+$("#exp").onclick=async()=>{const txt=JSON.stringify({custom:S.custom},null,1);try{if(dl||await window.claude?.use?.("downloads"))await saveFile("goju-cloze-backup.json",txt);else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="goju-cloze-backup.json";a.click()}st("Backup saved.")}catch(e){st("Couldn't save the backup here.")}};
+$("#impIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t);if(o.custom&&typeof o.custom==="object"){for(const[k,v]of Object.entries(o.custom))if(Array.isArray(v))S.custom[k]=v.map(String);save();render();st("Backup restored.")}}catch(x){st("That file isn't a cloze backup.")}})};
+
+render();
+};
+</script>
+<style>
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);padding:20px}
+#gate form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px;width:min(360px,100%);display:grid;gap:12px;text-align:center}
+#gate img{height:84px;margin:0 auto}
+#gate h2{margin:0;font-size:20px}
+#gate input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;background:var(--bg);color:var(--ink);text-align:center}
+#gate .msg{font-size:13px;color:var(--bad);min-height:1.2em}
+</style>
+<div id="gate"><form id="gform"><img src="logo.png" alt="GOJU Academy"><h2>佳句 Cloze Maker</h2><p class="note" style="margin:0">GOJU teachers only. Enter the passcode.</p><input id="gpass" type="password" autocomplete="current-password" aria-label="Passcode" required><button class="btn pri" type="submit">Open</button><div class="msg" id="gmsg" role="status"></div></form></div>
+<script>
+{
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let enc=null;
+async function unlock(pass){
+ if(!enc)enc=await (await fetch("bank.enc.json",{cache:"no-store"})).json();
+ const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+ const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(enc.iv)},key,b64(enc.ct));
+ window.BANK=JSON.parse(new TextDecoder().decode(pt));
+ try{localStorage.setItem("goju-cloze-pass",pass)}catch(e){}
+ document.getElementById("gate").remove();window.startApp();
+}
+document.getElementById("gform").addEventListener("submit",async e=>{e.preventDefault();const m=document.getElementById("gmsg");m.textContent="Checking…";
+ try{await unlock(document.getElementById("gpass").value.trim())}catch(err){m.textContent="That passcode didn't work."}});
+let saved=null;try{saved=localStorage.getItem("goju-cloze-pass")}catch(e){}
+if(saved)unlock(saved).catch(()=>{try{localStorage.removeItem("goju-cloze-pass")}catch(e){}});
+}
+</script>
+</body>
+</html>
