@@ -14,7 +14,9 @@
    PICTURE: the live A4 worksheet itself, with blanks, header and answer key.
    COLOUR and TYPE: ink-blue #2347C5 accent, highlighter yellow for selection, white paper on cool grey; Lexend + Noto Sans TC.
    LAYOUT: two columns above 980px (controls 380px | paper), stacked below. */
-:root{color-scheme:light dark;--bg:light-dark(#EEF1F7,#11151F);--card:light-dark(#fff,#1A2030);--ink:light-dark(#16203A,#E8ECF5);--muted:light-dark(#5A6580,#98A2BA);--line:light-dark(#DAE0EA,#2C3448);--acc:#2347C5;--acc2:light-dark(#E6ECFD,#22305E);--mark:#FFE45A;--bad:#CF3A2C}
+:root{color-scheme:light dark;--bg:#EEF1F7;--card:#fff;--ink:#16203A;--muted:#5A6580;--line:#DAE0EA;--acc:#2347C5;--acc2:#E6ECFD;--mark:#FFE45A;--bad:#CF3A2C}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#EEF1F7,#11151F);--card:light-dark(#fff,#1A2030);--ink:light-dark(#16203A,#E8ECF5);--muted:light-dark(#5A6580,#98A2BA);--line:light-dark(#DAE0EA,#2C3448);--acc:#2347C5;--acc2:light-dark(#E6ECFD,#22305E);--mark:#FFE45A;--bad:#CF3A2C}}
+@supports not (color:light-dark(#000,#fff)){@media (prefers-color-scheme:dark){:root{--bg:#11151F;--card:#1A2030;--ink:#E8ECF5;--muted:#98A2BA;--line:#2C3448;--acc2:#22305E}}} /* older iPads and Chromebooks */
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Lexend","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -51,10 +53,10 @@ label.u input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}
 .u small{color:var(--muted);font-size:12.5px;display:block}
 .u .ed{border:0;background:none;color:var(--acc);cursor:pointer;font-size:13px;padding:4px;min-height:32px}
 label.u.off{background:transparent;border-style:dashed;cursor:not-allowed}
-label.u.off b,label.u.off small{color:light-dark(#A3ABBC,#5C6478)}
+label.u.off b,label.u.off small{color:#A3ABBC;color:light-dark(#A3ABBC,#5C6478)}
 label.u.off input{opacity:.35}
-.tabs button.gr,.seg button.gr{color:light-dark(#A3ABBC,#5C6478);border-style:dashed}
-.seg button.gr[aria-pressed=true]{background:light-dark(#C9CFDC,#3A4256);color:#fff;border-color:transparent}
+.tabs button.gr,.seg button.gr{color:#A3ABBC;color:light-dark(#A3ABBC,#5C6478);border-style:dashed}
+.seg button.gr[aria-pressed=true]{background:#C9CFDC;background:light-dark(#C9CFDC,#3A4256);color:#fff;border-color:transparent}
 .u .cus{font-size:11px;color:#16203A;background:var(--mark);border-radius:4px;padding:0 4px;margin-left:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
@@ -169,9 +171,10 @@ function blank(word,lvl){const w=word.replace(/[^A-Za-z'’-]/g,"");const em=Mat
 function build(raw,lvl,r){
  const [en0,zh=""]=raw.split("|");let en=en0.trim();
  if(!/\[[^\]]+\]/.test(en)){ // auto-pick blanks
-  const ws=en.match(/[A-Za-z']+/g)||[];let pick=ws.filter(w=>GW.has(w.toLowerCase()));
-  if(!pick.length)pick=ws.slice().sort((a,b)=>b.length-a.length);
-  pick=pick.slice(0,2);for(const p of pick)en=en.replace(new RegExp("\\b"+p.replace(/'/g,"'")+"\\b"),"["+p+"]");
+  // pick word positions, not words, so a word that appears twice ("He is … she is …") is bracketed once per pick
+  const ws=[...en.matchAll(/[A-Za-z']+/g)];let pick=ws.filter(m=>GW.has(m[0].toLowerCase()));
+  if(!pick.length)pick=ws.slice().sort((a,b)=>b[0].length-a[0].length);
+  pick=pick.slice(0,2).sort((a,b)=>b.index-a.index);for(const m of pick)en=en.slice(0,m.index)+"["+m[0]+"]"+en.slice(m.index+m[0].length);
  }
  const segs=[];let last=0;const re=/\[([^\]]+)\]/g;let m;
  while((m=re.exec(en))){segs.push({p:en.slice(last,m.index)});segs.push({k:m[1]});last=re.lastIndex}
@@ -254,7 +257,7 @@ $("#none").onclick=()=>{S.sel=[];save();render()};
 $("#shuf").onclick=()=>{S.seed=(S.seed*7+13)%100000+1;save();render()};
 
 let edId=null;
-function openEd(id){edId=id;const f=findUnit(id);$("#dt").textContent=`${BANK[f.ed].name} ${f.bk.label} · ${f.u.t}`;$("#dta").value=avail(id)?lines(id).join("\n"):"";$("#dlg").showModal()}
+function openEd(id){edId=id;const f=findUnit(id);$("#dt").textContent=`${BANK[f.ed].name} ${f.bk.label} · ${f.u.t}`;$("#dta").value=avail(id)?lines(id).join("\n"):"";$("#dlg").returnValue="";$("#dlg").showModal()} // clear the last button, so Esc cancels instead of repeating Save/Reset
 $("#dlg").addEventListener("close",()=>{const v=$("#dlg").returnValue;
  if(v==="save"){const ls=$("#dta").value.split("\n").map(s=>s.trim()).filter(Boolean);if(ls.length)S.custom[edId]=ls;else delete S.custom[edId]}
  if(v==="reset")delete S.custom[edId];
