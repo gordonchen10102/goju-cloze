@@ -282,19 +282,30 @@ render();
 {
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let enc=null;
+const b64u=s=>b64(s.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((s.length+3)%4));
+async function open(key,remember){
+ if(!enc)enc=await (await fetch("bank.enc.json",{cache:"no-store"})).json();
+ const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(enc.iv)},key,b64(enc.ct));
+ window.BANK=JSON.parse(new TextDecoder().decode(pt));
+ if(remember)try{localStorage.setItem("goju-cloze-pass",remember)}catch(e){}
+ const g=document.getElementById("gate");if(g)g.remove();window.startApp();
+}
 async function unlock(pass){
  if(!enc)enc=await (await fetch("bank.enc.json",{cache:"no-store"})).json();
  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
- const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(enc.iv)},key,b64(enc.ct));
- window.BANK=JSON.parse(new TextDecoder().decode(pt));
- try{localStorage.setItem("goju-cloze-pass",pass)}catch(e){}
- document.getElementById("gate").remove();window.startApp();
+ await open(key,pass);
+}
+async function unlockKey(k){ // portal link: #k=<key>, opens without typing the passcode
+ const key=await crypto.subtle.importKey("raw",b64u(k),{name:"AES-GCM"},false,["decrypt"]);
+ await open(key,null);
 }
 document.getElementById("gform").addEventListener("submit",async e=>{e.preventDefault();const m=document.getElementById("gmsg");m.textContent="Checking…";
  try{await unlock(document.getElementById("gpass").value.trim())}catch(err){m.textContent="That passcode didn't work."}});
-let saved=null;try{saved=localStorage.getItem("goju-cloze-pass")}catch(e){}
-if(saved)unlock(saved).catch(()=>{try{localStorage.removeItem("goju-cloze-pass")}catch(e){}});
+const hk=(location.hash.match(/^#k=([A-Za-z0-9_-]+)/)||[])[1];
+if(hk){history.replaceState(null,"",location.pathname+location.search);unlockKey(hk).catch(()=>{document.getElementById("gmsg").textContent="That link has expired. Enter the passcode."})}
+else{let saved=null;try{saved=localStorage.getItem("goju-cloze-pass")}catch(e){}
+if(saved)unlock(saved).catch(()=>{try{localStorage.removeItem("goju-cloze-pass")}catch(e){}});}
 }
 </script>
 </body>
