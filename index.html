@@ -231,24 +231,32 @@ function render(){
  <div class="lines"><span>Name：</span><span>Class：${esc(o("cls"))}</span><span>No.：</span><span>Date：</span></div>`;
  const blocks=[{html:h}];
  if(!ids.length){blocks.push({html:`<div class="empty">Tick one or more units to build the worksheet.</div>`});paginate(blocks,"");return}
- let groups=ids.map(id=>{const f=findUnit(id);const pp=f.u.p||[],sm=o("src");const prep=a=>{a=a.filter(l=>l.trim());if(ord!=="keep")a=shuffle(a,r);return per?a.slice(0,per):a};
-  let ls=sm==="both"?prep(lines(id)).concat(prep(pp)):prep(sm==="p"&&pp.length?pp:lines(id));
-  return{id,head:`${BANK[f.ed].name} ${f.bk.label} · ${f.u.id.replace(/^L/,"L").replace(/^U/,"U")} ${f.u.t}`,g:f.u.g,items:ls}});
- if(ord==="mix")groups=[{head:null,items:shuffle(groups.flatMap(g=>g.items),r)}];
- let n=0;const key=[];
+ // "Both": a 課本佳句 section, then a 仿句 section that starts on a fresh page when the sheet runs past one page
+ const sm=o("src"),BOTH=sm==="both";
+ const prep=a=>{a=a.filter(l=>l.trim());if(ord!=="keep")a=shuffle(a,r);return per?a.slice(0,per):a};
+ const mk=(id,ls,tag)=>{const f=findUnit(id);return{id,head:`${BANK[f.ed].name} ${f.bk.label} · ${f.u.id} ${f.u.t}${tag?" · "+tag:""}`,g:f.u.g,items:ls}};
+ const mix=gs=>ord==="mix"?[{head:null,items:shuffle(gs.flatMap(g=>g.items),r)}]:gs;
+ const secs=BOTH?[mix(ids.map(id=>mk(id,prep(lines(id)),"課本佳句"))),mix(ids.filter(id=>(findUnit(id).u.p||[]).length).map(id=>mk(id,prep(findUnit(id).u.p),"仿句")))].filter(x=>x.length)
+  :[mix(ids.map(id=>{const pp=findUnit(id).u.p||[];return mk(id,prep(sm==="p"&&pp.length?pp:lines(id)),"")}))];
+ if(BOTH&&ord==="mix"){if(secs[0])secs[0][0].head="課本佳句";if(secs[1])secs[1][0].head="仿句"}
+ let n=0;const key=[];const SPLIT=[];
+ secs.forEach((groups,si)=>{let first=si>0;
  for(const g of groups){
-  const ht=g.head?`${esc(g.head)}${o("gram")?` <small>｜${esc(g.g)}</small>`:""}`:"";
+  const ht=g.head?`${esc(g.head)}${o("gram")&&g.g?` <small>｜${esc(g.g)}</small>`:""}`:"";
   let head=ht?(TB?`<tr><td class="uhc" colspan="${ZH?3:2}">${ht}</td></tr>`:`<div class="uh">${ht}</div>`):"";
   for(const l of g.items){const q=build(l,lvl,r);n++;key.push([n,q.ans]);
+   if(first){SPLIT.push(blocks.length);first=false}
    if(TB)blocks.push({row:true,html:`<table class="wt">${COLS}${head}<tr><td class="n">${n}</td><td class="e">${q.html}</td>${ZH?`<td class="c">${esc(q.zh)}</td>`:""}</tr></table>`});
-   else blocks.push({html:head+`<div class="q"><span class="no">${n}.</span><div><div class="en">${q.html}</div>${ZH&&q.zh?`<div class="zh">${esc(q.zh)}</div>`:""}</div></div>`});head=""}}
+   else blocks.push({html:head+`<div class="q"><span class="no">${n}.</span><div><div class="en">${q.html}</div>${ZH&&q.zh?`<div class="zh">${esc(q.zh)}</div>`:""}</div></div>`});head=""}}});
  if(o("key")){blocks.push({np:true,html:`<div class="key"><h4>Answer Key · ${esc(o("title"))}</h4></div>`});
   for(const[i,a]of key)blocks.push({ka:true,html:`<div><b>${i}.</b>${esc(a.join(" / "))}</div>`})}
  const th=TB?THEAD:"";
- if(!o("fit")){FITC=0;paginate(blocks,th);return}
  const qp=()=>[...document.querySelectorAll("#paper .page")].filter(p=>p.querySelector(".wt,.q")).length;
- let best=null;for(const c of [0,1,2,3]){FITC=c;paginate(blocks,th);const n=qp();if(!best||n<best.n)best={c,n}}
- if(FITC!==best.c){FITC=best.c;paginate(blocks,th)}
+ const lay=()=>{if(!o("fit")){FITC=0;paginate(blocks,th);return}
+  let best=null;for(const c of [0,1,2,3]){FITC=c;paginate(blocks,th);const n=qp();if(!best||n<best.n)best={c,n}}
+  if(FITC!==best.c){FITC=best.c;paginate(blocks,th)}};
+ lay();
+ if(SPLIT.length&&qp()>1){for(const i of SPLIT)blocks[i].np=true;lay()} // too long for one page: 仿句 start on their own page
 }
 // Lay blocks onto fixed A4 pages (794×1123 px = 210×297 mm at 96 dpi); a block that would overflow moves to the next page.
 function paginate(blocks,thead){
