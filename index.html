@@ -84,12 +84,14 @@ label.u.off input{opacity:.35}
  <label class="f">Title<input id="title" value="英語學習單：重要佳句"></label>
  <label class="f">Layout<select id="lay"><option value="table">Table · 編號｜英文｜中文 (學習單)</option><option value="list">List · Chinese under each sentence</option></select></label>
  <div class="grid2">
-  <label class="f">Blanks<select id="lvl"><option value="1">Easy · first-letter hints</option><option value="2" selected>Standard · key words</option><option value="3">Challenge · key + 1 extra</option></select></label>
+  <label class="f">Blanks<select id="lvl"><option value="2" selected>Standard · key words</option><option value="3">Challenge · key + 1 extra</option></select></label>
   <label class="f">Sentences per unit<select id="per"><option value="0">All</option><option value="3">3</option><option value="4">4</option></select></label>
   <label class="f">Order<select id="ord"><option value="unit">Shuffle within units</option><option value="mix">Mix all units</option><option value="keep">Keep order</option></select></label>
   <label class="f">Class name<input id="cls" placeholder="e.g. Kitten"></label>
   <label class="f" style="grid-column:1/-1">Sentences to use<select id="src"><option value="s">課本佳句 (textbook, where added)</option><option value="p">仿句 · same patterns, new content</option><option value="both">Both · 佳句 then 仿句</option></select></label>
  </div>
+ <label class="chk"><input type="checkbox" id="hint" checked> First letter in every blank</label>
+ <label class="chk"><input type="checkbox" id="fit" checked> Fit onto fewer pages (tightens spacing when it saves a page)</label>
  <label class="chk"><input type="checkbox" id="zh" checked> Show Chinese translation</label>
  <label class="chk"><input type="checkbox" id="key" checked> Add answer key page</label>
  <label class="chk"><input type="checkbox" id="gram" checked> Show grammar point in unit headings</label>
@@ -124,6 +126,9 @@ label.u.off input{opacity:.35}
 .wt td.uhc{background:#EEF2F8;color:#2B4A6F;font-weight:700;font-size:13px;padding:6px 10px}
 .wt td.uhc small{font-weight:400;color:#5A6580}
 .wt .bl{max-width:100%}
+.page.c1 .wt td{padding:5px 9px}.page.c1 .wt td.e{line-height:1.85}.page.c1 .q{padding:4px 0}.page.c1 .q .en{line-height:1.9}
+.page.c2 .wt td{padding:3px 8px}.page.c2 .wt td.e{font-size:13.5px;line-height:1.7}.page.c2 .wt td.c{font-size:13px;line-height:1.45}.page.c2 .wt th{padding:7px 9px}.page.c2 .q{padding:3px 0}.page.c2 .q .en{font-size:14.5px;line-height:1.75}.page.c2 .lines{margin:8px 0 4px}
+.page.c3 .wt td{padding:2px 7px}.page.c3 .wt td.e{font-size:13px;line-height:1.6}.page.c3 .wt td.c{font-size:12.5px;line-height:1.4}.page.c3 .wt th{padding:6px 8px}.page.c3 .wt td.uhc{padding:4px 8px}.page.c3 .ph img{height:50px}.page.c3 .ph h3{font-size:21px}.page.c3 .ph{padding-bottom:8px}.page.c3 .lines{margin:6px 0 2px}.page.c3 .q{padding:2px 0}.page.c3 .q .en{font-size:14px;line-height:1.6}.page.c3 .q .zh{font-size:12px}
 .ptitle{text-align:center;color:#2B4A6F;font-size:26px;font-weight:700;margin:2px 0 10px;letter-spacing:.02em}
 .bl{display:inline-block;border-bottom:1.5px solid #16203A;height:1.3em;vertical-align:-2px;margin:0 2px;color:#2347C5;font-weight:600;padding-left:2px}
 .key{margin-top:26px;padding-top:6px}
@@ -159,7 +164,7 @@ const KEY="goju-cloze-v1";
 let S={ed:"kh",book:{kh:"B5",hl:"B1"},sel:[],custom:{},logo:"",seed:1,opts:{}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o)S=Object.assign(S,o)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const optIds=["title","lvl","per","ord","cls","zh","key","gram","src","lay"];
+const optIds=["title","lvl","per","ord","cls","zh","key","gram","src","lay","hint","fit"];
 for(const id of optIds){const el=$("#"+id);if(S.opts[id]!==undefined){el.type==="checkbox"?el.checked=S.opts[id]:el.value=S.opts[id]}
  el.addEventListener("input",()=>{S.opts[id]=el.type==="checkbox"?el.checked:el.value;save();render()})}
 
@@ -175,7 +180,7 @@ const GW=new Set("is are am was were be been have has had will would can could s
 const STOP=new Set("this that with have from they their there your about what when were been very".split(" "));
 
 function blank(word,lvl){const w=word.replace(/[^A-Za-z'’ -]/g,"");const em=Math.min(16,Math.max(3.2,w.length*.6+1.6));
- return `<span class="bl" style="width:${em.toFixed(1)}em">${lvl==1?esc(w.charAt(0)):""}</span>`}
+ return `<span class="bl" style="width:${em.toFixed(1)}em">${HINT?esc(w.trim().charAt(0)):""}</span>`}
 
 function build(raw,lvl,r){
  const [en0,zh=""]=raw.split("|");let en=en0.trim();
@@ -199,6 +204,7 @@ function build(raw,lvl,r){
  return{html,zh:zh.trim(),ans}}
 
 const logoSVG="logo.png";
+let HINT=true,FITC=0;
 
 function selected(){ // keep a stable textbook order
  const out=[];for(const ed of["kh","hl"])for(const b of BANK[ed].books)for(const u of b.units){const id=uid(ed,b.id,u.id);if(S.sel.includes(id)&&avail(id))out.push(id)}return out}
@@ -214,7 +220,7 @@ function render(){
   return `<label class="u${on?" on":""}${ok?"":" off"}"><input type="checkbox" data-u="${id}"${on?" checked":""}${ok?"":" disabled"}><span><b>${/^(GR|ST)$/.test(u.id)?"":esc(u.id.replace(/^L/,"Lesson ").replace(/^U/,"Unit "))+" · "}${esc(u.t)}${S.custom[id]?'<span class="cus">edited</span>':u.src==="book"?'<span class="cus" style="background:#CDEFD9">課本佳句'+(u.p?' + 仿句':'')+'</span>':""}</b><small>${ok?esc(u.g):"Not available yet · send the 佳句 page, or ✎ Add your own"}</small></span><button type="button" class="ed" data-edit="${id}" aria-label="${ok?"Edit":"Add"} sentences">${ok?"✎ Edit":"✎ Add"}</button></label>`}).join("");
  // worksheet
  const o=k=>{const el=$("#"+k);return el.type==="checkbox"?el.checked:el.value};
- const lvl=+o("lvl"),per=+o("per"),ord=o("ord"),r=rng(S.seed);
+ HINT=o("hint");const lvl=+o("lvl")||2,per=+o("per"),ord=o("ord"),r=rng(S.seed);
  const ids=selected();
  const logo=logoSVG;
  const books=[...new Set(ids.map(id=>{const f=findUnit(id);return BANK[f.ed].name+" "+f.bk.label}))].join("、");
@@ -238,13 +244,17 @@ function render(){
    else blocks.push({html:head+`<div class="q"><span class="no">${n}.</span><div><div class="en">${q.html}</div>${ZH&&q.zh?`<div class="zh">${esc(q.zh)}</div>`:""}</div></div>`});head=""}}
  if(o("key")){blocks.push({np:true,html:`<div class="key"><h4>Answer Key · ${esc(o("title"))}</h4></div>`});
   for(const[i,a]of key)blocks.push({ka:true,html:`<div><b>${i}.</b>${esc(a.join(" / "))}</div>`})}
- paginate(blocks,TB?THEAD:"");
+ const th=TB?THEAD:"";
+ if(!o("fit")){FITC=0;paginate(blocks,th);return}
+ const qp=()=>[...document.querySelectorAll("#paper .page")].filter(p=>p.querySelector(".wt,.q")).length;
+ let best=null;for(const c of [0,1,2,3]){FITC=c;paginate(blocks,th);const n=qp();if(!best||n<best.n)best={c,n}}
+ if(FITC!==best.c){FITC=best.c;paginate(blocks,th)}
 }
 // Lay blocks onto fixed A4 pages (794×1123 px = 210×297 mm at 96 dpi); a block that would overflow moves to the next page.
 function paginate(blocks,thead){
  const paper=$("#paper");paper.innerHTML="";
  const AVAIL=1123-44-40-26;let page,body,grid,hasHead;
- const newPage=()=>{page=document.createElement("div");page.className="page";body=document.createElement("div");page.appendChild(body);paper.appendChild(page);grid=null;hasHead=false};
+ const newPage=()=>{page=document.createElement("div");page.className="page"+(FITC?" c"+FITC:"");body=document.createElement("div");page.appendChild(body);paper.appendChild(page);grid=null;hasHead=false};
  newPage();
  for(const b of blocks){
   if(b.np&&body.childElementCount)newPage();
